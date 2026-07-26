@@ -475,3 +475,36 @@ To verify code logic integrity, run the backend unit tests from the root workspa
 mvn test
 ```
 All 8 mock service tests and spring boot context checks should complete successfully with zero failures.
+
+
+
+
+
+
+
+
+When you run **`mvn test`**, you are telling Maven (your Java build tool) to compile your project and execute all the automated test suites written in the `src/test/java` directory.
+
+In this project, `mvn test` runs **8 automated tests** using **JUnit 5** and **Mockito** (a mock testing framework). Here is exactly what those tests are checking under the hood:
+
+---
+
+### 1. Spring Context Validation (`ExpenseWiseApplicationTests.java`)
+*   **What it does**: Boots up the application in a temporary testing context.
+*   **What it checks**: Verifies that your database configurations, Spring Security setups, and internal beans compile and start up cleanly without crashing.
+
+### 2. User Accounts Logic (`UserServiceImplTest.java`)
+*   **Test 1 (Successful Sign-up)**: Verifies that registering a new user encrypts their password using BCrypt and saves the user record.
+*   **Test 2 (Duplicate Check)**: Confirms that if a user tries to register with an email that is already registered, the backend stops the signup and throws a `UserAlreadyExistsException`.
+*   **Test 3 & 4 (Lookup checks)**: Checks that searching for user details returns the user when they exist and throws an error when they don't.
+
+### 3. Transactions & Security Isolation (`TransactionServiceImplTest.java`)
+*   **Test 1 (Successful retrieval)**: Verifies that a user can fetch details of their logged cash flows.
+*   **Test 2 (Not Found check)**: Verifies that requesting a transaction ID that doesn't exist returns a clean `ResourceNotFoundException`.
+*   **Test 3 (Security ownership check)**: **This is the most critical test.** It simulates a scenario where User B (attacker) attempts to retrieve a transaction belonging to User A. The test verifies that the system detects the ownership mismatch, blocks the database read, and throws an `AccessDeniedException`.
+
+---
+
+### Why is running `mvn test` useful?
+1.  **Zero Database Bloat**: It runs in a sandbox using **mock repositories**. None of the tests write dummy data or delete rows from your actual `expensewise_db` database.
+2.  **Automatic Safety Net**: If you edit your Java code in the future and accidentally break a security check or user registration parameter, `mvn test` will catch the error and show a `BUILD FAILURE` log, letting you know exactly which file and line broke before you commit or deploy the code.
