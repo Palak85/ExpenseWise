@@ -185,20 +185,59 @@ function Landing() {
             <h2 className="text-[32px] font-bold mb-4">Don't just take our word for it</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-surface-container-lowest p-8 rounded-xl sunset-glow">
+            {/* Testimonial 1 */}
+            <div className="bg-surface-container-lowest p-8 rounded-xl sunset-glow border border-outline-variant/10">
               <div className="flex text-primary mb-6">
-                <span className="material-symbols-outlined">star</span>
-                <span className="material-symbols-outlined">star</span>
-                <span className="material-symbols-outlined">star</span>
-                <span className="material-symbols-outlined">star</span>
-                <span className="material-symbols-outlined">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
               </div>
               <p className="italic text-on-surface-variant text-[16px] mb-8">"ExpenseWise has completely changed how I look at my business finances. The UI is just... breathable."</p>
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-secondary-fixed"></div>
+                <div className="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center font-bold text-on-secondary-fixed text-[14px]">SJ</div>
                 <div>
                   <p className="text-[14px] font-semibold">Sarah Jenkins</p>
                   <p className="text-[12px] text-outline">Founder, Bloom Agency</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Testimonial 2 */}
+            <div className="bg-surface-container-lowest p-8 rounded-xl sunset-glow border border-outline-variant/10">
+              <div className="flex text-primary mb-6">
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+              </div>
+              <p className="italic text-on-surface-variant text-[16px] mb-8">"Implementing ExpenseWise has allowed our engineering team to stay fully aligned with monthly budgets. We spotted $12k in recurring leaks in month one."</p>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed text-[14px]">MV</div>
+                <div>
+                  <p className="text-[14px] font-semibold">Marcus Vance</p>
+                  <p className="text-[12px] text-outline">CTO, CoreTech Systems</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Testimonial 3 */}
+            <div className="bg-surface-container-lowest p-8 rounded-xl sunset-glow border border-outline-variant/10">
+              <div className="flex text-primary mb-6">
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className="material-symbols-outlined text-[18px]">star</span>
+              </div>
+              <p className="italic text-on-surface-variant text-[16px] mb-8">"The dashboard charts are incredible. Being able to track where every dollar goes in real-time with such beautiful HSL colors is unmatched."</p>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-tertiary-fixed flex items-center justify-center font-bold text-on-tertiary-fixed text-[14px]">ER</div>
+                <div>
+                  <p className="text-[14px] font-semibold">Elena Rostova</p>
+                  <p className="text-[12px] text-outline">Financial Consultant</p>
                 </div>
               </div>
             </div>
