@@ -1,0 +1,278 @@
+# ExpenseWise — Comprehensive Project Walkthrough & Phase-by-Phase Documentation
+
+ExpenseWise is a production-grade, highly secure, and responsive full-stack personal finance web application built using **Spring Boot 3** and **React (Vite) + Tailwind CSS v4**. It features strict ownership data isolation, stateless JWT authentication, monthly budget limits, visual cashflow histories, and category spent shares.
+
+This document describes the architectural flow, design philosophy, and step-by-step implementation logs across all building phases.
+
+---
+
+## 1. System Architecture & Flow
+
+The system is designed with a decoupled, stateless layered architecture. 
+
+```
+[React SPA Client (Port 5173)] 
+             │
+             │ HTTP (JSON + JWT Bearer Token)
+             ▼
+[Spring Boot API Server (Port 8080)]
+   ├── Controller Layer (com.expensewise.controller)
+   │     - Maps REST URL paths.
+   │     - Validates payloads using Bean Validation annotations.
+   │     - Accepts/Returns client-safe DTOs only.
+   │
+   ├── Security Filter Chain (com.expensewise.security)
+   │     - Intercepts requests, validates Bearer JWT tokens.
+   │     - Reconstructs user context and binds to SecurityContextHolder.
+   │
+   ├── Service Layer (com.expensewise.service)
+   │     - Executes core business checks, validations, and mapping transactions.
+   │     - Enforces strict data isolation using the authenticated context.
+   │
+   ├── Repository Layer (com.expensewise.repository)
+   │     - Executes Spring Data JPA queries, JPQL aggregates, and database writes.
+   │
+   └── Database Layer (MySQL)
+         - Manages persistent records across user-partitioned tables.
+```
+
+### Architectural Key Concepts
+1. **Stateless Security**: No session data is saved on the server. Every authenticated API request carries a `Authorization: Bearer <token>` header.
+2. **DTO Mapping Strategy**: Database Entity models are kept internal. Controllers receive Request DTOs and return Response DTOs. Mappers convert variables between DTOs and Entities.
+3. **Identity Isolation (Security Context)**: Under no circumstances does the frontend specify a user ID in CRUD request bodies. Instead, the backend extracts the user's email directly from the validated JWT token, loads their user details from the database, and uses their database ID to partition all queries. This blocks spoofing attacks.
+
+---
+
+## 2. Phase-by-Phase Development Log
+
+Here is the sequential log of how ExpenseWise was constructed, detailing the files created, logic implemented, and architectural decisions made.
+
+---
+
+### PHASE 1: Spring Boot Project Setup
+*   **Goal**: Initialize the Maven project skeleton and Spring configuration properties.
+*   **Approach**: Set up a Java 21 Spring Boot maven file structure with Web, JPA, Security, and Validation dependencies.
+*   **File Changes**:
+    *   [pom.xml](file:///Users/palaksingh/Desktop/JavaProject/pom.xml): Declared dependencies (`spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`, `spring-boot-starter-validation`, `mysql-connector-j`, `lombok`, and `jjwt` tokens).
+    *   [application.properties](file:///Users/palaksingh/Desktop/JavaProject/src/main/resources/application.properties): Configured server port (8080), MySQL URL parameters, and Hibernate logging level details.
+    *   [ExpenseWiseApplication.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/ExpenseWiseApplication.java): Standard main class launching the Spring context.
+
+---
+
+### PHASE 2: MySQL Database Configuration
+*   **Goal**: Secure connection between Spring Boot and the MySQL server.
+*   **Approach**: Set up local credentials and verify database access.
+*   **File Changes**:
+    *   [application.properties](file:///Users/palaksingh/Desktop/JavaProject/src/main/resources/application.properties): Linked MySQL username (`root`), password (`@Palak8340`), and database URL connection string `jdbc:mysql://localhost:3306/expensewise_db?createDatabaseIfNotExist=true`.
+
+---
+
+### PHASE 3: User Entity and Registration
+*   **Goal**: Create user accounts tables and support new user sign-ups.
+*   **Approach**: Create User entity and implement a secure sign-up handler.
+*   **File Changes**:
+    *   [User.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/entity/User.java): Added JPA entity with annotations `@Table(name = "users")` and a unique index on `email`.
+    *   [UserRepository.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/repository/UserRepository.java): Extended JPA repository with query options `findByEmail` and `existsByEmail`.
+    *   [UserService.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/service/UserService.java): Declared service method `registerUser`.
+    *   [UserServiceImpl.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/service/UserServiceImpl.java): Added sign-up logic (checks email availability, hashes password, saves to database).
+    *   [SecurityConfig.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/config/SecurityConfig.java): Registered a `BCryptPasswordEncoder` bean.
+
+---
+
+### PHASE 4: DTOs and Validation
+*   **Goal**: Decouple request/response schemas from internal entity layers and enforce input constraints.
+*   **Approach**: Create Request/Response DTO layers and validate inputs before controller execution.
+*   **File Changes**:
+    *   [RegisterRequest.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/request/RegisterRequest.java): Form constraints (`@NotBlank`, `@Email`, and password `@Size(min = 6)`).
+    *   [UserResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/UserResponse.java): Safe user detail layout.
+    *   [UserMapper.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/mapper/UserMapper.java): Mapper mapping request payloads to internal entity states.
+    *   [AuthController.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/controller/AuthController.java): Exposes `POST /api/auth/register` with `@Valid`.
+
+---
+
+### PHASE 5: Global Exception Handling
+*   **Goal**: Catch runtime errors and format consistent JSON error reports.
+*   **Approach**: Centralize exception mapping using controller advices.
+*   **File Changes**:
+    *   [UserAlreadyExistsException.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/exception/UserAlreadyExistsException.java): Custom exception.
+    *   [ErrorResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/ErrorResponse.java): Common JSON structure wrapper containing status, error message, and timestamp.
+    *   [GlobalExceptionHandler.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/exception/GlobalExceptionHandler.java): Annotated with `@RestControllerAdvice`. It intercepts all runtime exceptions, mapping duplicate user errors to `409 Conflict` and validation errors to `400 Bad Request`.
+
+---
+
+### PHASE 6: Login and JWT Authentication
+*   **Goal**: Authenticate credentials and issue stateless JWT tokens.
+*   **Approach**: Setup stateless Spring Security filters and generate custom tokens.
+*   **File Changes**:
+    *   [LoginRequest.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/request/LoginRequest.java) & [LoginResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/LoginResponse.java): Authentication DTO wrappers.
+    *   [JwtTokenProvider.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/security/JwtTokenProvider.java): Custom parser generating HS256-signed JWT strings with claims.
+    *   [CustomUserDetailsService.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/security/CustomUserDetailsService.java): Interface retrieving user entities from the database.
+    *   [JwtAuthenticationFilter.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/security/JwtAuthenticationFilter.java): A request interceptor extracting Bearer header parameters, validating signatures, and binding contexts.
+    *   [JwtAuthenticationEntryPoint.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/security/JwtAuthenticationEntryPoint.java): Responds with a `401 Unauthorized` for unauthenticated requests.
+    *   [SecurityConfig.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/config/SecurityConfig.java): Configured a stateless security filter chain, allowing anonymous access only to `/api/auth/**`.
+    *   [AuthController.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/controller/AuthController.java): Exposes `POST /api/auth/login`.
+
+---
+
+### PHASE 7: Transaction and Category Entities
+*   **Goal**: Support structured database mapping for transaction and category records.
+*   **Approach**: Configure category seeding configurations.
+*   **File Changes**:
+    *   [TransactionType.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/entity/TransactionType.java) (`INCOME`/`EXPENSE`) & [PaymentMethod.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/entity/PaymentMethod.java) (`UPI`, `CASH`, `CREDIT_CARD`, etc.): Custom Enums.
+    *   [Category.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/entity/Category.java): JPA Entity containing a unique constraint on `(name, type)`.
+    *   [Transaction.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/entity/Transaction.java): JPA Entity linking to User and Category with lazy relations.
+    *   [DatabaseSeeder.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/config/DatabaseSeeder.java): Seed database entries using safe check loops (`existsByNameAndType`) to prevent partial seeder errors on subsequent starts. Seeds 19 categories (11 expenses, 8 incomes).
+
+---
+
+### PHASE 8: Income and Expense CRUD
+*   **Goal**: Expose CRUD paths for logging cashflows.
+*   **Approach**: Bind endpoints to validated security owners.
+*   **File Changes**:
+    *   [TransactionRequest.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/request/TransactionRequest.java) & [TransactionResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/TransactionResponse.java): DTO wrappers.
+    *   [TransactionMapper.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/mapper/TransactionMapper.java): Entity translation mapping category and user contexts.
+    *   [TransactionService.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/service/TransactionService.java) & [TransactionServiceImpl.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/service/TransactionServiceImpl.java): Enforces strict data ownership (compares transaction owner to the currently authenticated email).
+    *   [TransactionController.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/controller/TransactionController.java): Exposes REST CRUD operations.
+
+---
+
+### PHASE 9: Budget Module
+*   **Goal**: Allow users to set monthly spending limits.
+*   **Approach**: Compute progress percentages relative to monthly expense sums.
+*   **File Changes**:
+    *   [Budget.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/entity/Budget.java): JPA Entity with constraint `(user_id, month, year)`.
+    *   [BudgetRepository.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/repository/BudgetRepository.java): Exposes user month lookup queries.
+    *   [BudgetRequest.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/request/BudgetRequest.java) & [BudgetResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/BudgetResponse.java): DTO wrappers.
+    *   [BudgetMapper.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/mapper/BudgetMapper.java): Computes spent percentages, remaining amount, and limits.
+    *   [BudgetServiceImpl.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/service/BudgetServiceImpl.java) & [BudgetController.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/controller/BudgetController.java): REST endpoints to configure budgets.
+
+---
+
+### PHASE 10 & 11: Analytics & Dashboard APIs
+*   **Goal**: Aggregate database stats for dashboard widgets and charts.
+*   **Approach**: Execute JPQL queries to compute monthly totals, categories breakdown, and historical trends.
+*   **File Changes**:
+    *   [TransactionRepository.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/repository/TransactionRepository.java): Exposes JPQL case calculations (summing expenses vs incomes dynamically for a user date range).
+    *   [CategoryReportResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/CategoryReportResponse.java) & [MonthlyReportResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/MonthlyReportResponse.java): DTO wrappers.
+    *   [ReportService.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/service/ReportService.java) & [ReportServiceImpl.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/service/ReportServiceImpl.java): Orchestrates calculations for category breakups and monthly cashflow comparisons.
+    *   [ReportController.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/controller/ReportController.java): Exposes `/api/reports/summary`, `/api/reports/categories`, and `/api/reports/monthly`.
+
+---
+
+### PHASE 12: React + Vite Setup
+*   **Goal**: Initialize the frontend single page app environment.
+*   **Approach**: Scaffold React using Vite and set up a dev server proxy.
+*   **File Changes**:
+    *   `frontend/` directory created.
+    *   [package.json](file:///Users/palaksingh/Desktop/JavaProject/frontend/package.json): Installed Axios, React Router, and Recharts.
+    *   [vite.config.js](file:///Users/palaksingh/Desktop/JavaProject/frontend/vite.config.js): Integrated Vite proxy settings directing relative `/api` paths to local backend port 8080.
+
+---
+
+### PHASE 13: Tailwind UI and Layout
+*   **Goal**: Configure CSS custom properties and visual design tokens.
+*   **Approach**: Integrate Tailwind CSS v4 using compile-time plugins.
+*   **File Changes**:
+    *   [index.html](file:///Users/palaksingh/Desktop/JavaProject/frontend/index.html): Configured typography fonts (Inter/Poppins) and material icon references.
+    *   [index.css](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/index.css): Implemented **Cyber Sunset** styling tokens (`--color-primary: #b60055`, warm cream canvas `#fef9ef`, custom shadows, and animations).
+
+---
+
+### PHASE 14: Authentication Frontend
+*   **Goal**: Build login/register routing flows and preserve active session tokens.
+*   **Approach**: Create React Context wrapping Axios header interceptors.
+*   **File Changes**:
+    *   [api.js](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/api.js): Sets base Axios URLs, appends JWT authorization headers automatically, and forces redirects on 401 unauthenticated errors.
+    *   [AuthContext.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/context/AuthContext.jsx): Stores session variables in local storage.
+    *   [ProtectedRoute.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/components/ProtectedRoute.jsx): Blocks access to dashboard pages for unauthenticated sessions.
+    *   [Login.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/pages/Login.jsx) & [Register.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/pages/Register.jsx): Split-page side illustration layouts. Toggles password input type (show/hide) using standard React state.
+    *   [Landing.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/pages/Landing.jsx): Static hero presentation page with parallax mouse movements.
+    *   [App.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/App.jsx): Declares routing path URLs.
+
+---
+
+### PHASE 15: Dashboard Frontend
+*   **Goal**: Design the primary fintech statistics panel.
+*   **Approach**: Fetch summary endpoints on mount to populate widgets.
+*   **File Changes**:
+    *   [Layout.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/components/Layout.jsx): Reusable sticky sidebar with user profile headers.
+    *   [Dashboard.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/pages/Dashboard.jsx): Displays Net Balance, Income, Expense, and active budget targets. Includes a warning progress indicator and transaction list tables.
+
+---
+
+### PHASE 16: Income and Expense Frontend
+*   **Goal**: Build the CRUD transaction ledger.
+*   **Approach**: Expose a category lookup API and filter categories dynamically based on type (Income/Expense).
+*   **File Changes**:
+    *   [CategoryResponse.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/dto/response/CategoryResponse.java): Category response DTO.
+    *   [CategoryController.java](file:///Users/palaksingh/Desktop/JavaProject/src/main/java/com/expensewise/controller/CategoryController.java): Exposes `GET /api/categories` returning seeded database values.
+    *   [Transactions.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/pages/Transactions.jsx): Displays paginated transaction logs with sorting controls. Includes a dynamic create/edit modal.
+
+---
+
+### PHASE 17: Budgets Frontend
+*   **Goal**: Set monthly boundaries inside the client.
+*   **Approach**: Split screen with persistent settings form and budget progress bars.
+*   **File Changes**:
+    *   [Budgets.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/pages/Budgets.jsx): Displays a configuration form (Left) and configured budget limits grid (Right). Sets warnings if spent sum matches 90% of the limit.
+
+---
+
+### PHASE 18: Reports Frontend
+*   **Goal**: Add visual data reports.
+*   **Approach**: Render responsive Recharts.
+*   **File Changes**:
+    *   [Reports.jsx](file:///Users/palaksingh/Desktop/JavaProject/frontend/src/pages/Reports.jsx): Uses `ResponsiveContainer`, `BarChart`, and `PieChart` components to display comparative cashflow history and date-ranged category pie charts.
+
+---
+
+### PHASE 22: Automated Unit Testing
+*   **Goal**: Implement unit testing.
+*   **Approach**: Test services using JUnit 5, Mockito mock frameworks, and spring contexts.
+*   **File Changes**:
+    *   [ExpenseWiseApplicationTests.java](file:///Users/palaksingh/Desktop/JavaProject/src/test/java/com/expensewise/ExpenseWiseApplicationTests.java): Integration test checking Spring Boot starts up cleanly.
+    *   [UserServiceImplTest.java](file:///Users/palaksingh/Desktop/JavaProject/src/test/java/com/expensewise/service/UserServiceImplTest.java): Verifies user registrations, email duplication checks, and password hashing.
+    *   [TransactionServiceImplTest.java](file:///Users/palaksingh/Desktop/JavaProject/src/test/java/com/expensewise/service/TransactionServiceImplTest.java): Verifies that transaction ownership validation throws `AccessDeniedException` if a user attempts to read another user's transaction.
+
+---
+
+## 3. Project File Structure Map
+
+```
+JavaProject/
+├── pom.xml
+├── Dockerfile
+├── explaination.readme
+├── README.md
+├── src/
+│   ├── main/
+│   │   ├── java/com/expensewise/
+│   │   │   ├── ExpenseWiseApplication.java
+│   │   │   ├── config/ (SecurityConfig, DatabaseSeeder)
+│   │   │   ├── controller/ (AuthController, TransactionController, BudgetController, ReportController, CategoryController)
+│   │   │   ├── dto/ (request & response wrappers)
+│   │   │   ├── entity/ (User, Category, Transaction, Budget, Enums)
+│   │   │   ├── exception/ (GlobalExceptionHandler, Custom exceptions)
+│   │   │   ├── mapper/ (DTO translation maps)
+│   │   │   ├── repository/ (Database connectors)
+│   │   │   ├── security/ (JWT filters, Token provider, custom user details)
+│   │   │   └── service/ (Business interfaces & implementations)
+│   │   └── resources/
+│   │       └── application.properties
+│   └── test/
+│       └── java/com/expensewise/
+│           ├── ExpenseWiseApplicationTests.java
+│           └── service/ (UserServiceImplTest, TransactionServiceImplTest)
+└── frontend/
+    ├── package.json
+    ├── vite.config.js
+    ├── index.html
+    └── src/
+        ├── api.js
+        ├── main.jsx
+        ├── index.css
+        ├── App.jsx
+        ├── components/ (ProtectedRoute, Layout)
+        ├── context/ (AuthContext)
+        └── pages/ (Landing, Login, Register, Dashboard, Transactions, Budgets, Reports)
+```
