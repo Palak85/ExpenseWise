@@ -314,7 +314,7 @@ function Landing() {
           </ul>
         </div>
         <div className="md:col-span-4 pt-12 flex flex-col md:flex-row justify-between items-center border-t border-outline-variant/30">
-          <p className="text-[14px] text-on-surface-variant">© 2024 ExpenseWise Fintech SaaS. All rights reserved.</p>
+          <p className="text-[14px] text-on-surface-variant">© 2026 ExpenseWise. All rights reserved.</p>
           <div className="flex gap-6 mt-4 md:mt-0">
             <span className="material-symbols-outlined text-outline hover:text-primary cursor-pointer transition-colors">language</span>
             <span className="material-symbols-outlined text-outline hover:text-primary cursor-pointer transition-colors">public</span>
