@@ -1,29 +1,43 @@
+/**
+ * CONCEPT EXPLANATION: LOGIN PAGE COMPONENT
+ * 
+ * 1. React Hooks: Uses `useState` for local form states (email, password, showPassword toggle, error alerts,
+ *    and submission loading indicators) and `useContext` to load global session logic.
+ * 2. React Context API: Subscribes to `AuthContext` to trigger the global Axios authentication query.
+ * 3. Client Routing: Employs react-router-dom's `Link` for local routing (Register redirect) and `useNavigate`
+ *    for programmatic post-authentication routing to `/dashboard`.
+ * 4. Password Toggle Visibility: Uses state to dynamically alternate the password field's input type attribute.
+ */
 import { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 
 function Login() {
+  // Consume auth login handler from context and router history navigator
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
+  // Local form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Triggers API authentication on form submit
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); // Stop default browser reload
     setErrorMsg('');
     setIsSubmitting(true);
 
+    // Call login query. Interceptor will automatically write success JWT to localStorage
     const result = await login(email, password);
     setIsSubmitting(false);
 
     if (result.success) {
-      navigate('/dashboard');
+      navigate('/dashboard'); // Route safely to secure dashboard
     } else {
-      setErrorMsg(result.message);
+      setErrorMsg(result.message); // Set server failure alert message
     }
   };
 

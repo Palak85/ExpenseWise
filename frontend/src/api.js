@@ -1,8 +1,15 @@
+/**
+ * CONCEPT EXPLANATION: AXIOS HTTP CLIENT & INTERCEPTORS (api.js)
+ * 
+ * 1. Environment Variable Injection: Sets the base URL using `import.meta.env.VITE_API_URL` when
+ *    deployed in cloud environments (like Vercel), falling back to relative paths for local Vite proxy rules.
+ * 2. Request Interceptors: Automatically checks local storage for active JWT tokens and inserts them
+ *    as "Authorization: Bearer <token>" headers on every outgoing HTTP request, decoupling token handling from pages.
+ * 3. Response Interceptors: Globally catches "401 Unauthorized" failures. If session tokens expire or are
+ *    invalid, it intercepts the error, flushes the browser state, and programmatically routes the user to /login.
+ */
 import axios from 'axios';
 
-/**
- * Configure Axios client instance with base url, request headers injection, and 401 response interceptors.
- */
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '', // Dynamic cloud backend endpoint lookup
 });

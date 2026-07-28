@@ -1,11 +1,22 @@
+/**
+ * CONCEPT EXPLANATION: REGISTER PAGE COMPONENT
+ * 
+ * 1. React Context Hook: Consumes registration utility logic exported by the global AuthProvider layer.
+ * 2. User Payload Capture: Form variables collect `name`, `email`, and `password` values.
+ * 3. Programmatic Navigation: Upon registration success, triggers a 2-second timeout warning banner and routes
+ *    the browser to the Login URL path.
+ * 4. CSS Micro-interactions: Inputs and buttons transition styles based on parent focus triggers.
+ */
 import { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 
 function Register() {
+  // Grab registration action from auth provider and router history redirect hook
   const { register } = useContext(AuthContext);
   const navigate = useNavigate();
 
+  // Local state controls for form variables
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,22 +25,24 @@ function Register() {
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Submits form registration payload
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); // Prevent standard page reloads
     setErrorMsg('');
     setSuccessMsg('');
     setIsSubmitting(true);
 
+    // Call registration controller. Validates duplication constraints
     const result = await register(name, email, password);
     setIsSubmitting(false);
 
     if (result.success) {
       setSuccessMsg('Registration successful! Redirecting to login...');
       setTimeout(() => {
-        navigate('/login');
+        navigate('/login'); // Redirect to login path after 2 seconds
       }, 2000);
     } else {
-      setErrorMsg(result.message);
+      setErrorMsg(result.message); // Set server failure alert message
     }
   };
 
